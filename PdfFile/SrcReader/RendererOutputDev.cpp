@@ -1318,6 +1318,14 @@ namespace PdfReader
 		{
 			int unUnicode = oEntry.pCodeToUnicode[nCode];
 			wsUnicodeText = NSStringExt::CConverter::GetUnicodeFromUTF32((const unsigned int*)(&unUnicode), 1);
+
+			// The font's code table keeps only the first code point of each ToUnicode entry, but an
+			// entry can map one glyph to several letters (a "ti" or "ffi" ligature). DocxRenderer
+			// keeps one glyph with several code points, so give it the whole mapping. Other renderers
+			// read one glyph id per code point and keep the first code point only.
+			if (c_nDocxWriter == m_lRendererType && pUnicode && nUnicodeLen > 1 &&
+				unUnicode == (isCIDFont ? (int)pUnicode[0] : (int)(unsigned short)pUnicode[0]))
+				wsUnicodeText = NSStringExt::CConverter::GetUnicodeFromUTF32((const unsigned int*)pUnicode, nUnicodeLen);
 		}
 		else
 		{

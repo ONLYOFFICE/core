@@ -46,6 +46,10 @@
 
 const double c_dCOMPARE_EPSILON = 0.1;
 
+// Glyph id of the second and later code points of one glyph (a "ti" ligature whose ToUnicode
+// maps to both letters). Such code points have no glyph of their own. Written as -1 in the gids metadata.
+constexpr unsigned int c_unLIGATURE_CONTINUE_GID = 0xFFFFFFFF;
+
 const double c_dDpiX = 72.0;
 const double c_dDpiY = 72.0;
 

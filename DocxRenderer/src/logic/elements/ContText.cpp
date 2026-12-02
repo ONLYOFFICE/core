@@ -526,7 +526,7 @@ namespace NSDocxRenderer
 
 		std::wstring origin_gids{};
 		for (auto& gid : m_arGids)
-			origin_gids += std::to_wstring(gid) + L";";
+			origin_gids += (c_unLIGATURE_CONTINUE_GID == gid ? std::wstring(L"-1") : std::to_wstring(gid)) + L";";
 
 		// Origin width string
 		std::wstring origin_lefts{};
@@ -585,7 +585,7 @@ namespace NSDocxRenderer
 
 		std::wstring origin_gids{};
 		for (auto& gid : m_arGids)
-			origin_gids += std::to_wstring(gid) + L";";
+			origin_gids += (c_unLIGATURE_CONTINUE_GID == gid ? std::wstring(L"-1") : std::to_wstring(gid)) + L";";
 
 		oWriter.WriteBYTE(4); oWriter.WriteStringUtf16(origin_gids); // Origin gids string
 

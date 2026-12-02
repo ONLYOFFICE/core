@@ -39,6 +39,7 @@
 
 #ifndef DISABLE_FULL_DOCUMENT_CREATION
 #include "./../resources/resources.h"
+#include "./../resources/Constants.h"
 #endif
 
 #define CLAMP(x, low, high) (((x) > (high)) ? (high) : (((x) < (low)) ? (low) : (x)))
@@ -536,7 +537,12 @@ namespace NSDocxRenderer
 			_SetFont();
 			PathCommandEnd();
 			BeginCommand(c_nPathType);
-			m_oSimpleGraphicsConverter.PathCommandText2(pUnicodes, pGids, nCount, m_pBaseFontManager, dX, dY, dW, dH);
+			// code points that continue a ligature glyph have no glyph to draw
+			int nGlyphs = nCount;
+			if (nullptr != pGids)
+				while (nGlyphs > 1 && c_unLIGATURE_CONTINUE_GID == (unsigned int)pGids[nGlyphs - 1])
+					--nGlyphs;
+			m_oSimpleGraphicsConverter.PathCommandText2(pUnicodes, pGids, nGlyphs, m_pBaseFontManager, dX, dY, dW, dH);
 			DrawPath(c_nWindingFillMode);
 			EndCommand(c_nPathType);
 			PathCommandEnd();
@@ -571,6 +577,16 @@ namespace NSDocxRenderer
 		unsigned int* pUnicodes = NSStringExt::CConverter::GetUtf32FromUnicode(wsUnicodeText, nLen);
 		if (nLen == 0)
 			return S_OK;
+		if (1 == nGidsCount && nLen > 1)
+		{
+			// One glyph for several code points: a ligature such as "ti" whose ToUnicode maps to both
+			// letters. The first code point carries the glyph, the others are marked as its continuation.
+			std::vector<unsigned int> arGids(nLen, c_unLIGATURE_CONTINUE_GID);
+			arGids[0] = pGids[0];
+			CommandDrawTextPrivate((int*)pUnicodes, (int*)arGids.data(), (int)nLen, dX, dY, dW, dH);
+			delete [] pUnicodes;
+			return S_OK;
+		}
 		if (nLen != nGidsCount && 0 != nGidsCount)
 		{
 			delete [] pUnicodes;

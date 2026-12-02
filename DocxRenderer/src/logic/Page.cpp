@@ -366,8 +366,13 @@ namespace NSDocxRenderer
 
 		if (nullptr != pGids)
 		{
+			// code points that continue a ligature glyph have no glyph and no width of their own
+			UINT nGlyphs = nCount;
+			while (nGlyphs > 1 && c_unLIGATURE_CONTINUE_GID == pGids[nGlyphs - 1])
+				--nGlyphs;
+
 			m_oManagers.pFontManager->SetStringGid(1);
-			m_oManagers.pFontManager->MeasureStringGids(pGids, nCount, dTextX, dTextY, _x, _y, _w, _h, CFontManager::mtPosition);
+			m_oManagers.pFontManager->MeasureStringGids(pGids, nGlyphs, dTextX, dTextY, _x, _y, _w, _h, CFontManager::mtPosition);
 		}
 		else
 		{

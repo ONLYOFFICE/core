@@ -4888,7 +4888,7 @@ unsigned char* CPdfWriter::EncodeGID(const unsigned int& unGID, const unsigned i
 
 	if (m_pFontEmbedded)
 	{
-		unsigned short ushCode = m_pFontEmbedded->EncodeUnicode(unGID, *pUnicodes);
+		unsigned short ushCode = m_pFontEmbedded->EncodeUnicodes(unGID, pUnicodes, unUnicodesCount);
 
 		if (ushCode != 0)
 		{

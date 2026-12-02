@@ -37,6 +37,9 @@
 
 #include "Font.h"
 
+#include <map>
+#include <vector>
+
 namespace PdfWriter
 {
 	class CXref;
@@ -73,7 +76,9 @@ namespace PdfWriter
 		EFontType GetFontType() { return m_eFontType; }
 		unsigned int GetWidth(unsigned short ushCode);
 		unsigned int EncodeUnicode(const unsigned int& unGID, const unsigned int& unUnicode);
+		unsigned int EncodeUnicodes(const unsigned int& unGID, const unsigned int* pUnicodes, const unsigned int& unCount);
 		unsigned int EncodeGID(const unsigned int& unGID);
+		void SetCodeToUnicodes(const std::map<unsigned int, std::vector<unsigned int>>& mCodeToUnicodes) { m_mCodeToUnicodes = mCodeToUnicodes; }
 		CObjectBase* GetObj();
 		CObjectBase* GetObj2();
 		const char* GetFontKey() const { return m_sFontKey.c_str(); }
@@ -96,6 +101,7 @@ namespace PdfWriter
 		unsigned int m_unIndex;
 
 		std::map<unsigned int, unsigned int> m_mCodeToUnicode;
+		std::map<unsigned int, std::vector<unsigned int>> m_mCodeToUnicodes; // ToUnicode entries with several code points (ligatures)
 		std::map<unsigned int, unsigned int> m_mCodeToGID;
 		std::map<unsigned int, unsigned int> m_mCodeToWidth; // Code -> Width in em units
 	};

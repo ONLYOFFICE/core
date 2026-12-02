@@ -51,6 +51,7 @@
 #include "lib/xpdf/Link.h"
 #include "lib/xpdf/Stream.h"
 #include "lib/xpdf/GfxFont.h"
+#include "lib/xpdf/CharCodeToUnicode.h"
 #include "lib/goo/GString.h"
 
 #include "SrcWriter/Catalog.h"
@@ -945,6 +946,22 @@ bool VisitAndEmbedFont(const SFontScanContext& ctx, const PdfReader::SFontVisitC
 						if (pFontEntry.pCodeToGID[j])
 							mCodeToGID[j] = pFontEntry.pCodeToGID[j];
 
+					// ToUnicode entries that map one code to several letters (ligatures). The reader's code
+					// table above keeps the first letter only.
+					std::map<unsigned int, std::vector<unsigned int>> mCodeToUnicodes;
+					CharCodeToUnicode* pToUnicode = gfxFont->isCIDFont() ? ((GfxCIDFont*)gfxFont)->getToUnicode() : ((Gfx8BitFont*)gfxFont)->getToUnicode();
+					if (pToUnicode)
+					{
+						for (int j = 0, nLen = pToUnicode->getLength(); j < nLen; ++j)
+						{
+							Unicode arrUnicodes[8];
+							int nCount = pToUnicode->mapToUnicode(j, arrUnicodes, 8);
+							if (nCount > 1)
+								mCodeToUnicodes[j] = std::vector<unsigned int>(arrUnicodes, arrUnicodes + nCount);
+						}
+						pToUnicode->decRefCnt();
+					}
+
 					ctx.pWriter->AddFont(L"Embedded: " + wsFontName, false, false, wsFileName, 0);
 
 					PdfWriter::CObjectBase* pObj = ctx.pObjManager->GetObj(oFontRef.num + ctx.nStartRefID);
@@ -958,6 +975,7 @@ bool VisitAndEmbedFont(const SFontScanContext& ctx, const PdfReader::SFontVisitC
 						static_cast<PdfWriter::EFontType>(gfxFont->getType()), pObj,
 						mCodeToWidth, mCodeToUnicode, mCodeToGID);
 					pFont->SetDW(nDW);
+					pFont->SetCodeToUnicodes(mCodeToUnicodes);
 				}
 			}
 		}

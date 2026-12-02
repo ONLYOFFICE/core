@@ -35,6 +35,8 @@
 #include "Font14.h"
 #include "Document.h"
 
+#include <algorithm>
+
 namespace PdfWriter
 {
 	static const char* c_sStandardFontNames[] =
@@ -167,6 +169,29 @@ namespace PdfWriter
 			return ushCode;
 
 		return FindPreferredCode(m_mCodeToUnicode, unUnicode);
+	}
+	unsigned int CFontEmbedded::EncodeUnicodes(const unsigned int& unGID, const unsigned int* pUnicodes, const unsigned int& unCount)
+	{
+		if (unCount > 1)
+		{
+			// One glyph for several code points (a "ti" ligature). EncodeUnicode would look up the first
+			// code point only and pick the plain "t". Find the code whose own ToUnicode entry is the whole
+			// sequence: its glyph is the ligature and its ToUnicode keeps every letter.
+			unsigned int unFallback = 0;
+			for (const auto& pair : m_mCodeToUnicodes)
+			{
+				if (pair.second.size() != unCount || !std::equal(pair.second.begin(), pair.second.end(), pUnicodes))
+					continue;
+				if (m_mCodeToWidth.find(pair.first) != m_mCodeToWidth.end())
+					return pair.first;
+				if (unFallback == 0)
+					unFallback = pair.first;
+			}
+			if (unFallback)
+				return unFallback;
+		}
+
+		return EncodeUnicode(unGID, *pUnicodes);
 	}
 	unsigned int CFontEmbedded::EncodeGID(const unsigned int& unGID)
 	{

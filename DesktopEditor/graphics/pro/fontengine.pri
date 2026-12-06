@@ -39,6 +39,7 @@ HEADERS += \
 	$$PWD/Fonts.h \
 	$$FONT_ENGINE_PATH/ApplicationFonts.h \
 	$$FONT_ENGINE_PATH/FontFile.h \
+	$$FONT_ENGINE_PATH/FontVariation.h \
 	$$FONT_ENGINE_PATH/FontPath.h \
 	$$FONT_ENGINE_PATH/GlyphString.h \
 	$$FONT_ENGINE_PATH/FontManager.h \

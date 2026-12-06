@@ -40,6 +40,7 @@
 #include "internal/tttypes.h"
 #include "internal/ftstream.h"
 #include "fontdictionaryworker.h"
+#include "FontVariation.h"
 #include "../common/ByteBuilder.h"
 #include "../../UnicodeConverter/UnicodeConverter.h"
 
@@ -1121,6 +1122,39 @@ std::vector<NSFonts::CFontInfo*> CFontList::GetAllByName(const std::wstring& str
 	return aRes;
 }
 
+// Style flags of a named instance of a variable font. FreeType reports the style
+// flags of the default instance for every named instance, so they are taken from
+// the instance style instead. Family and style names are kept as FreeType gives
+// them ("Inter Variable" + "SemiBold"), as for the faces of a static font family:
+// only the Bold and Bold Italic instances are bold, so that they, and not
+// SemiBold, ExtraBold or "Condensed Bold", fill the family's bold slots.
+static void GetNamedInstanceStyleFlags(const NSFontVariation::CNamedInstanceStyle& oStyle, bool bFaceItalic,
+									   const std::wstring& wsStyleName, INT& bBold, INT& bItalic)
+{
+	bItalic = (oStyle.Italic || bFaceItalic) ? 1 : 0;
+
+	// Words of the style name without the italic part: "Bold Italic" -> ["Bold"]
+	std::vector<std::wstring> arWords;
+	std::wstring wsWord;
+	for (size_t i = 0, nLen = wsStyleName.length(); i <= nLen; ++i)
+	{
+		wchar_t c = (i < nLen) ? wsStyleName[i] : L' ';
+		if (L' ' == c || L'-' == c || L'_' == c)
+		{
+			if (!wsWord.empty() && L"Italic" != wsWord && L"Oblique" != wsWord)
+				arWords.push_back(wsWord);
+			wsWord.clear();
+		}
+		else
+			wsWord += c;
+	}
+
+	if (arWords.empty())
+		bBold = (700 == oStyle.Weight) ? 1 : 0;
+	else
+		bBold = (1 == arWords.size() && L"Bold" == arWords[0]) ? 1 : 0;
+}
+
 void CFontList::Add(FT_Library pLibrary, FT_Parameter* pParams, const std::wstring& sFontPath, CFontStream* pStream, int nFlag)
 {
 	if (!pLibrary || !pParams || !pStream)
@@ -1151,13 +1185,41 @@ void CFontList::Add(FT_Library pLibrary, FT_Parameter* pParams, const std::wstri
 	if ( FT_Done_Face( pFace ) )
 		return;
 
+	// Faces to register: every face of the file and, for a variable font, its
+	// named instances (Thin, Bold, ...), so that real bold/other weights are
+	// used instead of the default instance with synthetic bold.
+	std::vector<FT_Long> arFaceIndexes;
 	for ( int nIndexFace = 0; nIndexFace < nFacesCount; nIndexFace++ )
 	{
+		arFaceIndexes.push_back(nIndexFace);
+
+		if (FT_Open_Face( pLibrary, &oOpenArgs, nIndexFace, &pFace))
+			continue;
+
+		int nInstancesCount = NSFontVariation::GetNamedInstancesCount(pFace);
+		FT_Done_Face( pFace );
+
+		for (int nInstance = 1; nInstance <= nInstancesCount; ++nInstance)
+			arFaceIndexes.push_back((FT_Long)NSFontVariation::GetNamedInstanceFaceIndex(nIndexFace, nInstance));
+	}
+
+	for ( size_t nFaceListIndex = 0; nFaceListIndex < arFaceIndexes.size(); nFaceListIndex++ )
+	{
+		FT_Long nIndexFace = arFaceIndexes[nFaceListIndex];
 		if (FT_Open_Face( pLibrary, &oOpenArgs, nIndexFace, &pFace))
 			continue;
 
 		INT bBold   = (pFace->style_flags & FT_STYLE_FLAG_BOLD ? 1 : 0);
 		INT bItalic = (pFace->style_flags & FT_STYLE_FLAG_ITALIC) ? 1 : 0;
+
+		NSFontVariation::CNamedInstanceStyle oInstanceStyle;
+		bool bIsNamedInstance = NSFontVariation::GetNamedInstanceStyle(pFace, oInstanceStyle);
+		if (bIsNamedInstance && oInstanceStyle.IsDefault)
+		{
+			// Same design as the face itself (index without instance), already registered
+			FT_Done_Face( pFace );
+			continue;
+		}
 
 		const char* pPostName = FT_Get_Postscript_Name(pFace);
 		std::string sPostscriptName = "";
@@ -1187,6 +1249,9 @@ void CFontList::Add(FT_Library pLibrary, FT_Parameter* pParams, const std::wstri
 
 			usWeight       = pOs2->usWeightClass;
 			usWidth        = pOs2->usWidthClass;
+
+			if (bIsNamedInstance && oInstanceStyle.Weight > 0)
+				usWeight = (USHORT)oInstanceStyle.Weight;
 
 			sFamilyClass   = pOs2->sFamilyClass;
 
@@ -1268,6 +1333,9 @@ void CFontList::Add(FT_Library pLibrary, FT_Parameter* pParams, const std::wstri
 		std::wstring wsFamilyName = GetCorrectSfntName(pFace->family_name);
 		std::wstring wsStyleName = GetCorrectSfntName(pFace->style_name);
 
+		if (bIsNamedInstance)
+			GetNamedInstanceStyleFlags(oInstanceStyle, (pFace->style_flags & FT_STYLE_FLAG_ITALIC) ? true : false, wsStyleName, bBold, bItalic);
+
 		bool isBadASCII = (std::wstring::npos != wsFamilyName.find('?')) ? true : false;
 
 #ifdef _MAC
@@ -1304,7 +1372,7 @@ void CFontList::Add(FT_Library pLibrary, FT_Parameter* pParams, const std::wstri
 																shCapHeight,
 																usType);
 
-		if (pFace && FT_IS_SFNT(pFace))
+		if (pFace && FT_IS_SFNT(pFace) && !bIsNamedInstance)
 		{
 			TT_Face pTTFace = (TT_Face)pFace;
 

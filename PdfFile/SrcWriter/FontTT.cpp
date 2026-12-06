@@ -42,6 +42,7 @@
 
 #include "../../DesktopEditor/graphics/pro/Fonts.h"
 #include "../../DesktopEditor/common/File.h"
+#include "../../DesktopEditor/fontengine/FontVariation.h"
 
 #include <string>
 
@@ -142,10 +143,19 @@ namespace PdfWriter
 
 		// Write font name to all required dictionaries and fill descriptor
 		std::string sFontName = pFace->family_name ? std::string(pFace->family_name) : std::string();
-		if (pFace->style_flags & FT_STYLE_FLAG_ITALIC)
-			sFontName += "-Italic";
-		if (pFace->style_flags & FT_STYLE_FLAG_BOLD)
-			sFontName += "-Bold";
+		std::string sInstanceStyle = NSFontVariation::GetNamedInstanceStyleSuffix(pFace);
+		if (!sInstanceStyle.empty())
+		{
+			sFontName += "-";
+			sFontName += sInstanceStyle;
+		}
+		else
+		{
+			if (pFace->style_flags & FT_STYLE_FLAG_ITALIC)
+				sFontName += "-Italic";
+			if (pFace->style_flags & FT_STYLE_FLAG_BOLD)
+				sFontName += "-Bold";
+		}
 
 		const char* sName = sFontName.c_str();
 

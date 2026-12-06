@@ -33,6 +33,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 #include "FontTTWriter.h"
+#include "FontTTInstance.h"
 #include "../../DesktopEditor/common/File.h"
 
 #define ttcfTag 0x74746366
@@ -254,6 +255,17 @@ namespace PdfWriter
 	}
 	CFontFileTrueType* CFontFileTrueType::LoadFromBuffer(char *sBuffer, int nLen, unsigned int unIndex)
 	{
+		// Named instance of a variable font: embed a static font of this instance
+		char* sInstance = NULL;
+		int nInstanceLen = 0;
+		if (CreateTrueTypeNamedInstance((const unsigned char*)sBuffer, nLen, unIndex, &sInstance, &nInstanceLen))
+		{
+			CFontFileTrueType *pTTF = new CFontFileTrueType(sInstance, nInstanceLen, true, 0);
+			if (pTTF->m_bSuccess)
+				return pTTF;
+			delete pTTF;
+		}
+
 		CFontFileTrueType *pTTF = new CFontFileTrueType(sBuffer, nLen, false, unIndex);
 		if (!pTTF->m_bSuccess)
 		{
@@ -269,6 +281,20 @@ namespace PdfWriter
 
 		if (!(sBuffer = CFontFileBase::ReadFile(wsFileName, &nLen)))
 			return NULL;
+
+		// Named instance of a variable font: embed a static font of this instance
+		char* sInstance = NULL;
+		int nInstanceLen = 0;
+		if (CreateTrueTypeNamedInstance((const unsigned char*)sBuffer, nLen, unIndex, &sInstance, &nInstanceLen))
+		{
+			CFontFileTrueType *pTTF = new CFontFileTrueType(sInstance, nInstanceLen, true, 0);
+			if (pTTF->m_bSuccess)
+			{
+				free(sBuffer);
+				return pTTF;
+			}
+			delete pTTF;
+		}
 
 		CFontFileTrueType *pTTF = new CFontFileTrueType(sBuffer, nLen, true, unIndex);
 		if (!pTTF->m_bSuccess)
@@ -1083,7 +1109,10 @@ namespace PdfWriter
 		{
 			unsigned int unVersion  = GetU32BE(4, &m_bSuccess);
 			unsigned int unNumFonts = GetU32BE(8, &m_bSuccess);
-			unsigned int unFontIndex = m_unFontIndex >= unNumFonts ? 0 : m_unFontIndex;
+			// Bits 16-30 of the face index select a named instance of a variable font
+			unsigned int unFontIndex = m_unFontIndex & 0xFFFF;
+			if (unFontIndex >= unNumFonts)
+				unFontIndex = 0;
 			nPos = GetU32BE(12 + 4 * unFontIndex, &m_bSuccess);
 			if (!m_bSuccess)
 				return;

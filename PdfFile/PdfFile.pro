@@ -182,6 +182,7 @@ HEADERS += \
     SrcWriter/Font14.h \
     SrcWriter/FontCidTT.h \
     SrcWriter/FontTT.h \
+    SrcWriter/FontTTInstance.h \
     SrcWriter/FontTTWriter.h \
     SrcWriter/GState.h \
     SrcWriter/Image.h \
@@ -213,6 +214,7 @@ SOURCES += \
     SrcWriter/Font14.cpp \
     SrcWriter/FontCidTT.cpp \
     SrcWriter/FontTT.cpp \
+    SrcWriter/FontTTInstance.cpp \
     SrcWriter/FontTTWriter.cpp \
     SrcWriter/FontOTWriter.cpp \
     SrcWriter/GState.cpp \

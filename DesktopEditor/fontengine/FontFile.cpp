@@ -33,6 +33,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 #include "FontManager.h"
+#include "FontVariation.h"
 #include "internal/ftobjs.h"
 #include "../common/Types.h"
 #include "../common/File.h"
@@ -1437,6 +1438,10 @@ bool CFontFile::IsItalic()
 	if (!m_pFace)
 		return false;
 
+	bool bBold = false, bItalic = false;
+	if (NSFontVariation::GetNamedInstanceBoldItalic(m_pFace, bBold, bItalic))
+		return bItalic;
+
 	return ((m_pFace->style_flags & FT_STYLE_FLAG_ITALIC) != 0) ? true : false;
 }
 
@@ -1444,6 +1449,11 @@ bool CFontFile::IsBold()
 {
 	if (!m_pFace)
 		return false;
+
+	// Named instance of a variable font: the style flags are those of the default instance
+	bool bBold = false, bItalic = false;
+	if (NSFontVariation::GetNamedInstanceBoldItalic(m_pFace, bBold, bItalic))
+		return bBold;
 
 	TT_OS2* pOS2 = (TT_OS2*)FT_Get_Sfnt_Table(m_pFace, ft_sfnt_os2);
 	if (pOS2 && pOS2->version != 0xFFFF && pOS2->usWeightClass >= 800)

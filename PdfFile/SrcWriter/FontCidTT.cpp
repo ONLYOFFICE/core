@@ -40,6 +40,7 @@
 
 #include "../../DesktopEditor/graphics/pro/Fonts.h"
 #include "../../DesktopEditor/common/File.h"
+#include "../../DesktopEditor/fontengine/FontVariation.h"
 
 #include <string>
 
@@ -228,12 +229,21 @@ namespace PdfWriter
 		if (!OpenFontFace() || !m_pFace)
 			return false;
 
+		bool bBold = false, bItalic = false;
+		if (NSFontVariation::GetNamedInstanceBoldItalic(m_pFace, bBold, bItalic))
+			return bItalic;
+
 		return ((m_pFace->style_flags & FT_STYLE_FLAG_ITALIC) != 0);
 	}
 	bool CFontCidTrueType::IsBold()
 	{
 		if (!OpenFontFace() || !m_pFace)
 			return false;
+
+		// Named instance of a variable font: the style flags are those of the default instance
+		bool bBold = false, bItalic = false;
+		if (NSFontVariation::GetNamedInstanceBoldItalic(m_pFace, bBold, bItalic))
+			return bBold;
 
 		TT_OS2* pOS2 = (TT_OS2*)FT_Get_Sfnt_Table(m_pFace, ft_sfnt_os2);
 		if (pOS2 && pOS2->version != 0xFFFF && pOS2->usWeightClass >= 800)
@@ -476,10 +486,19 @@ namespace PdfWriter
 			// Add font name to all necessary dictionaries and fill in descriptor
             std::string sFontName = m_pDocument->GetTTFontTag();
             sFontName += (m_pFace->family_name ? std::string(m_pFace->family_name) : std::string());
-			if (m_pFace->style_flags & FT_STYLE_FLAG_ITALIC)
-				sFontName += "-Italic";
-			if (m_pFace->style_flags & FT_STYLE_FLAG_BOLD)
-				sFontName += "-Bold";
+			std::string sInstanceStyle = NSFontVariation::GetNamedInstanceStyleSuffix(m_pFace);
+			if (!sInstanceStyle.empty())
+			{
+				sFontName += "-";
+				sFontName += sInstanceStyle;
+			}
+			else
+			{
+				if (m_pFace->style_flags & FT_STYLE_FLAG_ITALIC)
+					sFontName += "-Italic";
+				if (m_pFace->style_flags & FT_STYLE_FLAG_BOLD)
+					sFontName += "-Bold";
+			}
 
 			const char* sName = sFontName.c_str();
 

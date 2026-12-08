@@ -87,6 +87,8 @@ BaseObjectPtr STYLES::clone()
 // STYLES = 1*(Style [StyleExt]) 
 const bool STYLES::loadContent(BinProcessor& proc)
 {
+	global_info_ = proc.getGlobalWorkbookInfo();
+
 	styles_count = proc.repeated<Parenthesis_STYLES_1>(0, 0);
 	
 	for (std::list<XLS::BaseObjectPtr>::iterator it = elements_.begin(); it != elements_.end(); ++it)
@@ -221,10 +223,7 @@ int STYLES::serialize(std::wostream & stream)
 
 						if (style)
 						{
-							int xfId = style->ixfe - 1;
-							if (xfId < 0) xfId = 0;
-								
-							CP_XML_ATTR(L"xfId", xfId);
+							CP_XML_ATTR(L"xfId", global_info_ ? global_info_->StyleXfPosition(style->ixfe) : 0);
 						}
 					}
 				}

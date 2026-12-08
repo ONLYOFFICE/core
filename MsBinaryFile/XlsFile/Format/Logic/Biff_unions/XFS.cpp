@@ -75,6 +75,7 @@ const bool XFS::loadContent(BinProcessor& proc)
 
 		if (xfs->fStyle)
 		{
+			global_info->RegisterStyleXf(xfs->ind_xf, m_arCellStyles.size());
 			m_arCellStyles.push_back(elements_.front());
 			cellStyleXfs_count++;
 		}

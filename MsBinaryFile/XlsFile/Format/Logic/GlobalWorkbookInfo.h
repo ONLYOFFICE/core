@@ -94,6 +94,8 @@ public:
 	_UINT16			RegisterNumFormat	(_UINT16 ifmt, const std::wstring & format_code);
 	void			RegisterNumFormat	(BaseObjectPtr element);
 	void			RegisterPaletteColor(int id, const std::wstring & argb);
+	void			RegisterStyleXf		(_UINT16 ixf, int position);
+	int				StyleXfPosition		(_UINT16 ixf) const;
     
 	void			GetDigitFontSizePixels();
 	void			CalculateAnchor(int colL, int colR, int rowT, int rowB, _UINT32 & x, _UINT32 &y, _UINT32 &cx, _UINT32 & cy);
@@ -203,6 +205,9 @@ public:
 	int								cmt_rules;
 	int								cellXfs_count;
 	int								cellStyleXfs_count;
+	// A style XF's index among all XF records of the file -> its place in cellStyleXfs.
+	// STYLE.ixfe and XF.ixfParent count every XF record, cellStyleXfs holds only the style ones.
+	std::map<_UINT16, int>			mapStyleXfPosition;
 	int								cellStyleDxfs_count;
 
 	std::map<std::wstring, _UINT16>	mapDefaultFormatCode;

@@ -41,6 +41,14 @@
 
 namespace XLS
 {
+	int OoxmlFontFamily(unsigned char bFamily)
+	{
+		// Some writers store the family as in LOGFONT.lfPitchAndFamily, with FF_* in the high nibble
+		// (0x20 = FF_SWISS) and the pitch in the low one: take the family from the high nibble.
+		int family = bFamily > 0x0F ? (bFamily >> 4) : bFamily;
+		return family <= 14 ? family : -1;
+	}
+
 	std::size_t hash_value(FillInfoExt const & val)
 	{
 		std::size_t seed = 0;
@@ -232,11 +240,11 @@ int FontInfo::serialize(std::wostream & stream)
 				}
 			}
 
-			if (bFamily)
+			if (OoxmlFontFamily(bFamily) > 0)
 			{
 				CP_XML_NODE(L"family")
 				{
-					CP_XML_ATTR(L"val", bFamily);
+					CP_XML_ATTR(L"val", OoxmlFontFamily(bFamily));
 				}
 			}
 

@@ -740,7 +740,7 @@ int XF::serialize(std::wostream & stream)
 			}
 			else
 			{
-				CP_XML_ATTR(L"xfId"		, ixfParent );
+				CP_XML_ATTR(L"xfId"		, global_info ? global_info->StyleXfPosition(ixfParent) : 0);
 				CP_XML_ATTR(L"borderId"	, border_x_id);
 				CP_XML_ATTR(L"fillId"	, fill_x_id);
 

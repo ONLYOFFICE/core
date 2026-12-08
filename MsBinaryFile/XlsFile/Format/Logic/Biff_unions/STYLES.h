@@ -58,6 +58,8 @@ public:
 	std::vector<std::pair<BaseObjectPtr, BaseObjectPtr>> m_arStyles;
 
 	int styles_count;
+
+	GlobalWorkbookInfoPtr global_info_;
 	
 };
 

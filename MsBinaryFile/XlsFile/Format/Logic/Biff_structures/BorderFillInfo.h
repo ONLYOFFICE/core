@@ -129,6 +129,9 @@ struct BorderInfo
 	int serialize(std::wostream & stream);
 };
 
+// The OOXML <family val> (ST_FontFamily, 0-14) for a BIFF font family byte, or -1 if it has none.
+int OoxmlFontFamily(unsigned char bFamily);
+
 struct FontInfo
 {
 	unsigned short dyHeight = 0; // measured in twips (1/20 of of a printer's point)

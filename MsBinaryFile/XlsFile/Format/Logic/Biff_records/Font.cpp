@@ -409,11 +409,11 @@ namespace XLS
 				}
 			}
 
-			if (bFamily)
+			if (OoxmlFontFamily(bFamily) > 0)
 			{
 				CP_XML_NODE(L"family")
 				{
-					CP_XML_ATTR(L"val", bFamily);
+					CP_XML_ATTR(L"val", OoxmlFontFamily(bFamily));
 				}
 			}
 

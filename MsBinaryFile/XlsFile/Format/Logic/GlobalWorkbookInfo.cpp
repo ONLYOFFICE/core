@@ -234,6 +234,16 @@ const size_t GlobalWorkbookInfo::RegisterFontId(const FontInfo& font)
 		return it_find->second;
 	}
 }
+void GlobalWorkbookInfo::RegisterStyleXf(_UINT16 ixf, int position)
+{
+	mapStyleXfPosition[ixf] = position;
+}
+int GlobalWorkbookInfo::StyleXfPosition(_UINT16 ixf) const
+{
+	// An index that is not a style XF (a damaged file) falls back to the first style, Normal.
+	std::map<_UINT16, int>::const_iterator it = mapStyleXfPosition.find(ixf);
+	return it == mapStyleXfPosition.end() ? 0 : it->second;
+}
 const size_t GlobalWorkbookInfo::RegisterFillId(const FillInfo& fill)
 {
 	if(0 == fill.fls)

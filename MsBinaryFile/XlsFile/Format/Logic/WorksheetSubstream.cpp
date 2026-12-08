@@ -661,7 +661,11 @@ const bool WorksheetSubstream::loadContent(BinProcessor& proc)
 					{
 						xf->ind_xf = ind++;
 
-						if (xf->fStyle)	xfs->m_arCellStyles.push_back(elements_.front());
+						if (xf->fStyle)
+						{
+							global_info_->RegisterStyleXf(xf->ind_xf, xfs->m_arCellStyles.size());
+							xfs->m_arCellStyles.push_back(elements_.front());
+						}
 						else			xfs->m_arCellXFs.push_back(elements_.front());
 					}
 					elements_.pop_front();

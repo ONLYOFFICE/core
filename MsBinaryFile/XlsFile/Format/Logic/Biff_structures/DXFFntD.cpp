@@ -34,6 +34,7 @@
  */
 
 #include "DXFN.h"
+#include "BorderFillInfo.h"
 
 #include "../../../../../OOXML/PPTXFormat/Theme.h"
 
@@ -162,9 +163,12 @@ int DXFFntD::serialize(std::wostream & stream, bool extOnly)
 				//{
 				//	CP_XML_ATTR(L"val", stxp.fExtend);
 				//}
-				CP_XML_NODE(L"family")
+				if (OoxmlFontFamily(stxp.bFamily) >= 0)
 				{
-					CP_XML_ATTR(L"val", stxp.bFamily);
+					CP_XML_NODE(L"family")
+					{
+						CP_XML_ATTR(L"val", OoxmlFontFamily(stxp.bFamily));
+					}
 				}
 				if (tsNinch.ftsItalic == 0)
 				{

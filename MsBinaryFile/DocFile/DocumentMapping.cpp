@@ -924,6 +924,26 @@ namespace DocFileFormat
 
 				m_pXmlWriter->WriteString(elem.GetXMLString());
 			}
+			else if (TextMark::NonBreakingHyphen == code)
+			{
+				writeTextElement(text, textType);
+
+				text.clear();
+
+				XMLTools::XMLElement elem(L"w:noBreakHyphen");
+
+				m_pXmlWriter->WriteString(elem.GetXMLString());
+			}
+			else if (TextMark::NonRequiredHyphen == code)
+			{
+				writeTextElement(text, textType);
+
+				text.clear();
+
+				XMLTools::XMLElement elem(L"w:softHyphen");
+
+				m_pXmlWriter->WriteString(elem.GetXMLString());
+			}
 			else if (TextMark::ParagraphEnd == code)
 			{
 				//do nothing

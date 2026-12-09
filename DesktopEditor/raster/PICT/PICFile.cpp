@@ -1191,7 +1191,7 @@ BYTE* CPictFile::DecodeImage(const Image& img, size_t bytesPerLine, size_t bitsP
 				break;
 			}
 
-			size_t number_pixels;
+			size_t number_pixels = bytesPerLine;
 			const unsigned char* p = UnpackScanline(scanline, bitsPerPixel, unpack_buffer, &number_pixels);
 			if (q + number_pixels > pixels + (*extent))
 			{
@@ -1202,7 +1202,10 @@ BYTE* CPictFile::DecodeImage(const Image& img, size_t bytesPerLine, size_t bitsP
 		}
 		delete[] scanline;
 		if (!status)
+		{
 			delete[] pixels;
+			pixels = nullptr;
+		}
 		return pixels;
 	}
 

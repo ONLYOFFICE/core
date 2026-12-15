@@ -62,7 +62,7 @@ std::wstring FormulaValue::getValue()
 				result = L"";	// there must a String value follow this Formula record
 				break;
 			case 0x01: // Boolean
-				result = data.Byte3 ? L"true" : L"false";
+				result = data.Byte3 ? L"1" : L"0";
 				break;
 			case 0x02: // Error
 			{

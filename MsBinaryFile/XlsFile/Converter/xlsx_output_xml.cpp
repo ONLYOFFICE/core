@@ -35,6 +35,7 @@
 
 #include "xlsx_output_xml.h"
 #include <boost/make_shared.hpp>
+#include <new>
 
 #include "../../Common/Utils/simple_xml_writer.h"
 
@@ -224,6 +225,10 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 	case 1:
 	default: node_name = L"worksheet";		break;
 	}
+	// a stream that runs out of memory does not throw, it silently drops the rest of the text
+	if (impl_->sheetData_.bad())
+		throw std::bad_alloc();
+
     CP_XML_WRITER(strm)
     {
         CP_XML_NODE(node_name)
@@ -253,7 +258,7 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 				{
 					impl_->sheetData_.flush();
 					CP_XML_STREAM() << impl_->sheetData_.rdbuf();
-					impl_->sheetData_.clear();
+					std::wstringstream().swap(impl_->sheetData_); // clear() only resets the state flags, the text stays in memory
 				}
             }
 			CP_XML_STREAM() << impl_->sheetCalcPr_.str();
@@ -321,6 +326,9 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 			//CP_XML_NODE(L"colBreaks){}
 		}
     }
+	// fail(), not bad(): a failed copy from a stream buffer sets only failbit
+	if (strm.fail())
+		throw std::bad_alloc();
 }
 
 void xlsx_xml_worksheet::set_drawing_link(std::wstring const & fileName, std::wstring const & id)

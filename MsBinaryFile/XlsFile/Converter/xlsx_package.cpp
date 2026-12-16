@@ -233,7 +233,9 @@ void sheets_files::write_(std::vector<sheet_content_ptr> & sheets_, int & id,
         
 		//item->get_rel_file()->write(path.string<std::wstring>());
 
-		package::simple_element(fileName, sheets_[i]->str()).write(path);
+		package::simple_element sheetFile(fileName, sheets_[i]->str());
+		sheets_[i].reset(); // its text is in sheetFile now, do not hold a second copy
+		sheetFile.write(path);
 	}
 }
 

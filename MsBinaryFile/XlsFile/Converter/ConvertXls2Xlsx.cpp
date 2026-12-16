@@ -38,27 +38,35 @@
 
 #include "../../../Common/OfficeFileErrorDescription.h"
 
+#include <new>
+
 
 _UINT32 ConvertXls2Xlsx(const std::wstring & srcFile, const std::wstring & dstPath, const std::wstring & password, const std::wstring & fontsPath, const std::wstring & tempPath, const int lcid_user, bool &bMacros)
 {
-	XlsConverter converter(srcFile, dstPath, password, fontsPath, tempPath, lcid_user, bMacros);
-
-	if (converter.isError())
+	try
 	{
-		if (converter.is_older_version)
-			return  AVS_MSFILE_ERROR_OLDER;
-		if (converter.is_encrypted)
+		XlsConverter converter(srcFile, dstPath, password, fontsPath, tempPath, lcid_user, bMacros);
+
+		if (converter.isError())
 		{
-			if (password.empty())	return  AVS_ERROR_DRM;
-			else					return  AVS_ERROR_PASSWORD;
+			if (converter.is_older_version)
+				return  AVS_MSFILE_ERROR_OLDER;
+			if (converter.is_encrypted)
+			{
+				if (password.empty())	return  AVS_ERROR_DRM;
+				else					return  AVS_ERROR_PASSWORD;
+			}
+			else return AVS_ERROR_FILEFORMAT;
 		}
-		else return AVS_ERROR_FILEFORMAT;
-	}
 
-	converter.convertDocument();
+		converter.convertDocument();
 	
-	converter.write();
+		converter.write();
 
-	return 0;
-
+		return 0;
+	}
+	catch (const std::bad_alloc &)
+	{
+		return AVS_FILEUTILS_ERROR_CONVERT;
+	}
 }

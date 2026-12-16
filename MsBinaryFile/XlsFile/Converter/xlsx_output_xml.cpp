@@ -36,6 +36,7 @@
 #include "xlsx_output_xml.h"
 #include <boost/make_shared.hpp>
 
+#include "xlsx_package.h"
 #include "../../Common/Utils/simple_xml_writer.h"
 
 namespace oox {
@@ -74,6 +75,7 @@ public:
 	std::wstringstream  cols_;
 	std::wstringstream  sheetPr_;
 	std::wstringstream  sheetFormatPr_;
+	std::string			cells_;
     std::wstringstream  sheetData_;
     std::wstringstream  mergeCells_;
 	std::wstringstream  ole_objects_;
@@ -213,8 +215,14 @@ rels & xlsx_xml_worksheet::sheet_rels()
 {
     return impl_->rels_;
 }
-void xlsx_xml_worksheet::write_to(std::wostream & strm)
+void xlsx_xml_worksheet::set_cells(std::string && xml_utf8)
 {
+	impl_->cells_ = std::move(xml_utf8);
+}
+void xlsx_xml_worksheet::write_to(package::sheet_content & content)
+{
+	std::wostream & strm = content.content();
+
 	std::wstring node_name;
 	switch(type)
 	{
@@ -249,11 +257,16 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 
             CP_XML_NODE(L"sheetData")
             {
+				if (!impl_->cells_.empty())
+				{
+					CP_XML_STREAM(); // closes the <sheetData> tag
+					content.insert_utf8(std::move(impl_->cells_));
+				}
 				if (impl_->sheetData_.rdbuf()->in_avail() != 0)
 				{
 					impl_->sheetData_.flush();
 					CP_XML_STREAM() << impl_->sheetData_.rdbuf();
-					impl_->sheetData_.clear();
+					std::wstringstream().swap(impl_->sheetData_); // clear() only resets the state flags, the text stays in memory
 				}
             }
 			CP_XML_STREAM() << impl_->sheetCalcPr_.str();

@@ -42,6 +42,10 @@
 #include "../Biff_records/MulBlank.h"
 #include "../Biff_records/MulRk.h"
 
+#include "../../../../../DesktopEditor/common/File.h"
+
+#include <new>
+
 namespace XLS
 {
 
@@ -224,109 +228,135 @@ const bool CELLTABLE::saveContent(BinProcessor& proc)
 }
 
 
-int CELLTABLE::serialize(std::wostream & stream)
+void CELLTABLE::convertCells()
 {
-	GlobalWorkbookInfo::_sheet_info & sheet_info = global_info_->sheets_info[index_sheet_info_];
+	std::map<int, GlobalWorkbookInfo::_row_info> & rows = global_info_->sheets_info[index_sheet_info_].mapRows;
 
+	const std::streamoff flush_size = 1 << 20;
+	try
+	{
+		std::wstringstream strm;
+		while (!rows.empty())
+		{
+			serializeRow(strm, rows.begin()->first, rows.begin()->second);
+			rows.erase(rows.begin());
+
+			if (rows.empty() || strm.tellp() >= flush_size)
+			{
+				xml_ += NSFile::CUtf8Converter::GetUtf8StringFromUnicode(strm.str());
+				std::wstringstream().swap(strm);
+			}
+		}
+	}
+	catch (const std::bad_alloc &)
+	{
+		out_of_memory_ = true; // reported by takeXml(), the caller here is the reader, and it swallows exceptions
+	}
+}
+
+std::string CELLTABLE::takeXml()
+{
+	convertCells();
+	if (out_of_memory_)
+		throw std::bad_alloc();
+	return std::move(xml_);
+}
+
+void CELLTABLE::serializeRow(std::wostream & stream, int row_index, GlobalWorkbookInfo::_row_info & row_info)
+{
 	CP_XML_WRITER(stream)    
     {	
-		for (std::map<int, GlobalWorkbookInfo::_row_info>::iterator it_row = sheet_info.mapRows.begin(); it_row != sheet_info.mapRows.end(); it_row++)
+		Row* row = dynamic_cast<Row*>(row_info.row_info.get());
+		
+		if (row && row_info.mapCells.empty())
 		{
-			Row* row = dynamic_cast<Row*>(it_row->second.row_info.get());
-			
-			if (row && it_row->second.mapCells.empty())
-			{
-				it_row->second.row_info->serialize(stream);
-			}
-			else
-			{
-				CP_XML_NODE(L"row")
-				{	
-					CP_XML_ATTR(L"r", it_row->first + 1);
+			row_info.row_info->serialize(stream);
+		}
+		else
+		{
+			CP_XML_NODE(L"row")
+			{	
+				CP_XML_ATTR(L"r", row_index + 1);
+				
+				if (row)
+				{
+					bool xf_set = true;
+					if (row->fGhostDirty == false) xf_set = false;
 					
-					if (row)
+					if (row->colMic >= 0 && row->colMac > row->colMic)
 					{
-						bool xf_set = true;
-						if (row->fGhostDirty == false) xf_set = false;
+						CP_XML_ATTR(L"spans", std::to_wstring(row->colMic + 1) + L":" + std::to_wstring(row->colMac));  //zero based & one based
+					}
+					if (xf_set)
+					{
+						int xf = row->ixfe_val >= global_info_->cellStyleXfs_count ? row->ixfe_val - global_info_->cellStyleXfs_count : -1/*row->ixfe_val*/;
 						
-						if (row->colMic >= 0 && row->colMac > row->colMic)
+						if (xf < global_info_->cellXfs_count && xf >= 0)
 						{
-							CP_XML_ATTR(L"spans", std::to_wstring(row->colMic + 1) + L":" + std::to_wstring(row->colMac));  //zero based & one based
+							CP_XML_ATTR(L"s", xf);
 						}
-						if (xf_set)
-						{
-							int xf = row->ixfe_val >= global_info_->cellStyleXfs_count ? row->ixfe_val - global_info_->cellStyleXfs_count : -1/*row->ixfe_val*/;
-							
-							if (xf < global_info_->cellXfs_count && xf >= 0)
-							{
-								CP_XML_ATTR(L"s", xf);
-							}
-							CP_XML_ATTR(L"customFormat", true);
-						}
-						if (row->miyRw > 0 && row->miyRw < 0x8000 && row->bValid &&
-							((row->fUnsynced && row->fGhostDirty) || !row->fGhostDirty))
-			//v8_14A_1b13.xls //Department_Sales_and_Stock_Monthly_Recap_Store_778_2019-09-03.xls
-			// Acquaintance_notifications.xls
-						{
-							CP_XML_ATTR(L"ht", row->miyRw / 20.);
-							if (row->fUnsynced)
-							{
-								CP_XML_ATTR(L"customHeight", true);
-							}
-							else
-							{
-							}
-						}
-						if (row->iOutLevel > 0)
-						{
-							CP_XML_ATTR(L"outlineLevel", row->iOutLevel);
-						}
-						if (row->fCollapsed)
-						{
-							CP_XML_ATTR(L"collapsed", row->fCollapsed);
-						}
-						if (row->fExAsc)
-						{
-							CP_XML_ATTR(L"thickTop", true);
-						}
-						if (row->fExDes)
-						{
-							CP_XML_ATTR(L"thickBot", true);
-						}
-						if (row->fDyZero)
-						{
-							CP_XML_ATTR(L"hidden", true);
-						}						
+						CP_XML_ATTR(L"customFormat", true);
 					}
-					for ( std::map<int, BaseObjectPtr>::iterator it_cell = it_row->second.mapCells.begin(); it_cell != it_row->second.mapCells.end(); it_cell++)
+					if (row->miyRw > 0 && row->miyRw < 0x8000 && row->bValid &&
+						((row->fUnsynced && row->fGhostDirty) || !row->fGhostDirty))
+		//v8_14A_1b13.xls //Department_Sales_and_Stock_Monthly_Recap_Store_778_2019-09-03.xls
+		// Acquaintance_notifications.xls
 					{
-						//if (isConcatinate_)
+						CP_XML_ATTR(L"ht", row->miyRw / 20.);
+						if (row->fUnsynced)
 						{
-							CELL* cell = dynamic_cast<CELL*>((it_cell->second).get());
+							CP_XML_ATTR(L"customHeight", true);
+						}
+						else
+						{
+						}
+					}
+					if (row->iOutLevel > 0)
+					{
+						CP_XML_ATTR(L"outlineLevel", row->iOutLevel);
+					}
+					if (row->fCollapsed)
+					{
+						CP_XML_ATTR(L"collapsed", row->fCollapsed);
+					}
+					if (row->fExAsc)
+					{
+						CP_XML_ATTR(L"thickTop", true);
+					}
+					if (row->fExDes)
+					{
+						CP_XML_ATTR(L"thickBot", true);
+					}
+					if (row->fDyZero)
+					{
+						CP_XML_ATTR(L"hidden", true);
+					}						
+				}
+				for ( std::map<int, BaseObjectPtr>::iterator it_cell = row_info.mapCells.begin(); it_cell != row_info.mapCells.end(); it_cell++)
+				{
+					//if (isConcatinate_)
+					{
+						CELL* cell = dynamic_cast<CELL*>((it_cell->second).get());
 
-							MulBlank	*mulblank	= dynamic_cast<MulBlank*>(cell->elements_.begin()->get());
-							MulRk		*mulrk		= dynamic_cast<MulRk*>(cell->elements_.begin()->get());
+						MulBlank	*mulblank	= dynamic_cast<MulBlank*>(cell->elements_.begin()->get());
+						MulRk		*mulrk		= dynamic_cast<MulRk*>(cell->elements_.begin()->get());
 
-							if (mulblank || mulrk)
+						if (mulblank || mulrk)
+						{
+							std::map<int, BaseObjectPtr>::iterator it_next_cell =  it_cell; it_next_cell++;
+							if (it_next_cell != row_info.mapCells.end())
 							{
-								std::map<int, BaseObjectPtr>::iterator it_next_cell =  it_cell; it_next_cell++;
-								if (it_next_cell != it_row->second.mapCells.end())
-								{
-									CELL* cell_next = dynamic_cast<CELL*>((it_next_cell->second).get());
+								CELL* cell_next = dynamic_cast<CELL*>((it_next_cell->second).get());
 
-									if (mulblank)	mulblank->colLast = (std::min)((int)mulblank->colLast, cell_next->ColumnNumber - 1);
-									if (mulrk)		mulrk->colLast = (std::min)((int)mulrk->colLast, cell_next->ColumnNumber - 1);
-								}
+								if (mulblank)	mulblank->colLast = (std::min)((int)mulblank->colLast, cell_next->ColumnNumber - 1);
+								if (mulrk)		mulrk->colLast = (std::min)((int)mulrk->colLast, cell_next->ColumnNumber - 1);
 							}
 						}
-						(it_cell->second)->serialize(CP_XML_STREAM());
 					}
+					(it_cell->second)->serialize(CP_XML_STREAM());
 				}
 			}
 		}
-
 	}
-	return 0;
 }
 } // namespace XLS
-

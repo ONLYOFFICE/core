@@ -43,6 +43,7 @@
 #include "ChartSheetSubstream.h"
 #include "Biff_records/BOF.h"
 #include "Biff_records/EOF.h"
+#include "Biff_unions/CELLTABLE.h"
 
 
 namespace XLS
@@ -69,6 +70,19 @@ WorkbookStreamObject::~WorkbookStreamObject()
 BaseObjectPtr WorkbookStreamObject::clone()
 {
 	return BaseObjectPtr(new WorkbookStreamObject(*this));
+}
+
+// Everything the cells refer to (names, styles, sheet names, strings) is in the globals substream, which comes first,
+// so the cells of a sheet can be converted and freed before the next sheet is read
+static void convertCellsEarly(BaseObjectPtr & worksheet, GlobalWorkbookInfo & global_info)
+{
+	WorksheetSubstream *sheet = dynamic_cast<WorksheetSubstream*>(worksheet.get());
+	CELLTABLE *cells = sheet ? dynamic_cast<CELLTABLE*>(sheet->m_CELLTABLE.get()) : NULL;
+	if (!cells) return;
+
+	const bool macros_exist = global_info.bMacrosExist;
+	cells->convertCells();
+	global_info.bMacrosExist = macros_exist; // add-in functions in formulas set it, but they do not make a file with macros
 }
 
 const bool WorkbookStreamObject::loadContent(BinProcessor& proc)
@@ -131,6 +145,8 @@ const bool WorkbookStreamObject::loadContent(BinProcessor& proc)
 					WorksheetSubstream_found = true;
 					
 					m_arWorksheetSubstream.push_back(elements_.back()); elements_.pop_back();				
+
+					convertCellsEarly(m_arWorksheetSubstream.back(), *global_info_);
 				}
 			}
 			break;

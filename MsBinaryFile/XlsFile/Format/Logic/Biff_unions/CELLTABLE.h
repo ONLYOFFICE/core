@@ -55,7 +55,10 @@ public:
 
 	static const ElementType type = typeCELLTABLE;
 
-	int serialize(std::wostream & stream);
+	// Writes the cells as UTF-8 xml and frees them. The xml takes many times less memory than the parsed cells.
+	void convertCells();
+	// The xml of all rows, handed over to the caller
+	std::string takeXml();
 
 	std::vector<CellRangeRef>& shared_formulas_locations_ref_;
    
@@ -66,6 +69,12 @@ public:
 	GlobalWorkbookInfoPtr		global_info_;
 	int							index_sheet_info_;
 	bool						isConcatinate_;
+
+private:
+	void serializeRow(std::wostream & stream, int row_index, GlobalWorkbookInfo::_row_info & row_info);
+
+	std::string					xml_;
+	bool						out_of_memory_ = false;
 };
 
 class CELL_GROUP : public CompositeObject

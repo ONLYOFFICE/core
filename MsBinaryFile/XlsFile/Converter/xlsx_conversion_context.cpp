@@ -36,6 +36,7 @@
 #include "xlsx_conversion_context.h"
 
 #include <iostream>
+#include <new>
 #include "../../Common/Utils/simple_xml_writer.h"
 
 #include "xlsx_package.h"
@@ -303,7 +304,7 @@ void xlsx_conversion_context::end_document()
 			content->add_rel(relationship(dId, kType, dName));
        }
 /////////////////////////////////////////////////////////////////////////////////////////////////
-		sheets_[i]->write_to(content->content());
+		sheets_[i]->write_to(*content);
 
 		output_document_->get_xl_files().add_sheet(sheets_[i]->type, content);
 
@@ -363,6 +364,8 @@ void xlsx_conversion_context::end_document()
 	}
 	//workbook_content << L"<calcPr iterateCount=\"100\" refMode=\"A1\" iterate=\"false\" iterateDelta=\"0.0001\" />";
 
+	if (xlsx_shared_strings_.bad()) // out of memory: the stream has silently dropped the rest of the strings
+		throw std::bad_alloc();
 	output_document_->get_xl_files().set_sharedStrings( package::simple_element::create(L"sharedStrings.xml", xlsx_shared_strings_.str()) );
 
 

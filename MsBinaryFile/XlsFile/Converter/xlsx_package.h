@@ -62,7 +62,10 @@ public:
     rels_file_ptr get_rel_file() { return rels_; }
     
     std::wostream & content() { return content_; }
-	std::wstring str() { return content_.str(); }
+	// Text that is UTF-8 already, placed after what is in content() now
+	void insert_utf8(std::string && text);
+	// The whole part as UTF-8
+	std::string str_utf8();
 
 	void set_rId(std::wstring rid) {rId_ = rid;}
 	std::wstring get_rId() {return rId_;}
@@ -70,6 +73,7 @@ public:
 private:
 	std::wstring		rId_;
     std::wstringstream	content_;
+	std::string			utf8_; // the part before content_
     rels_file_ptr		rels_;
 };
 typedef _CP_PTR(sheet_content) sheet_content_ptr;

@@ -42,6 +42,10 @@
 
 namespace oox {
 
+namespace package {
+class sheet_content;
+}
+
 class xlsx_xml_worksheet;
 typedef boost::shared_ptr<xlsx_xml_worksheet> xlsx_xml_worksheet_ptr;
 
@@ -80,7 +84,9 @@ public:
 
 	rels & sheet_rels();//hyperlink, background image, external, media ...
 
-    void write_to(std::wostream & strm);
+	void set_cells(std::string && xml_utf8); // goes to sheetData before what is in the sheetData() stream
+
+    void write_to(package::sheet_content & content);
 
     void set_drawing_link		(std::wstring const & fileName, std::wstring const & id);
     void set_vml_drawing_link	(std::wstring const & fileName, std::wstring const & id);

@@ -35,8 +35,8 @@
 
 #include "xlsx_output_xml.h"
 #include <boost/make_shared.hpp>
-#include <new>
 
+#include "xlsx_package.h"
 #include "../../Common/Utils/simple_xml_writer.h"
 
 namespace oox {
@@ -75,6 +75,7 @@ public:
 	std::wstringstream  cols_;
 	std::wstringstream  sheetPr_;
 	std::wstringstream  sheetFormatPr_;
+	std::string			cells_;
     std::wstringstream  sheetData_;
     std::wstringstream  mergeCells_;
 	std::wstringstream  ole_objects_;
@@ -214,8 +215,14 @@ rels & xlsx_xml_worksheet::sheet_rels()
 {
     return impl_->rels_;
 }
-void xlsx_xml_worksheet::write_to(std::wostream & strm)
+void xlsx_xml_worksheet::set_cells(std::string && xml_utf8)
 {
+	impl_->cells_ = std::move(xml_utf8);
+}
+void xlsx_xml_worksheet::write_to(package::sheet_content & content)
+{
+	std::wostream & strm = content.content();
+
 	std::wstring node_name;
 	switch(type)
 	{
@@ -225,10 +232,6 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 	case 1:
 	default: node_name = L"worksheet";		break;
 	}
-	// a stream that runs out of memory does not throw, it silently drops the rest of the text
-	if (impl_->sheetData_.bad())
-		throw std::bad_alloc();
-
     CP_XML_WRITER(strm)
     {
         CP_XML_NODE(node_name)
@@ -254,6 +257,11 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 
             CP_XML_NODE(L"sheetData")
             {
+				if (!impl_->cells_.empty())
+				{
+					CP_XML_STREAM(); // closes the <sheetData> tag
+					content.insert_utf8(std::move(impl_->cells_));
+				}
 				if (impl_->sheetData_.rdbuf()->in_avail() != 0)
 				{
 					impl_->sheetData_.flush();
@@ -326,9 +334,6 @@ void xlsx_xml_worksheet::write_to(std::wostream & strm)
 			//CP_XML_NODE(L"colBreaks){}
 		}
     }
-	// fail(), not bad(): a failed copy from a stream buffer sets only failbit
-	if (strm.fail())
-		throw std::bad_alloc();
 }
 
 void xlsx_xml_worksheet::set_drawing_link(std::wstring const & fileName, std::wstring const & id)

@@ -38,17 +38,56 @@
 
 #include "../../../Common/OfficeFileErrorDescription.h"
 
+#include <cstdlib>
 #include <new>
 
+namespace
+{
+	// A failed allocation does not always reach the caller: text streams and catch(...) blocks swallow it,
+	// and the rest of the text or the record is silently lost. So remember that it happened.
+	class OutOfMemoryGuard
+	{
+	public:
+		OutOfMemoryGuard() : previous_(std::set_new_handler(on_failed_allocation))
+		{
+			happened_ = false;
+		}
+		~OutOfMemoryGuard()
+		{
+			std::set_new_handler(previous_);
+		}
+		static bool happened() { return happened_; }
+
+	private:
+		static void on_failed_allocation()
+		{
+			// A size read from a damaged file can be absurd. Such a request fails with plenty of memory left,
+			// and its reader skips the record, so it is not counted.
+			const size_t plenty = 256 * 1024 * 1024;
+			void * volatile probe = std::malloc(plenty); // volatile: the pair must not be optimized out
+			if (!probe)
+				happened_ = true;
+			std::free(probe);
+
+			throw std::bad_alloc();
+		}
+		static bool happened_;
+		std::new_handler previous_;
+	};
+	bool OutOfMemoryGuard::happened_ = false;
+}
 
 _UINT32 ConvertXls2Xlsx(const std::wstring & srcFile, const std::wstring & dstPath, const std::wstring & password, const std::wstring & fontsPath, const std::wstring & tempPath, const int lcid_user, bool &bMacros)
 {
+	OutOfMemoryGuard memory_guard;
 	try
 	{
 		XlsConverter converter(srcFile, dstPath, password, fontsPath, tempPath, lcid_user, bMacros);
 
 		if (converter.isError())
 		{
+			if (memory_guard.happened())
+				return  AVS_FILEUTILS_ERROR_CONVERT;
 			if (converter.is_older_version)
 				return  AVS_MSFILE_ERROR_OLDER;
 			if (converter.is_encrypted)
@@ -63,7 +102,7 @@ _UINT32 ConvertXls2Xlsx(const std::wstring & srcFile, const std::wstring & dstPa
 	
 		converter.write();
 
-		return 0;
+		return memory_guard.happened() ? AVS_FILEUTILS_ERROR_CONVERT : 0;
 	}
 	catch (const std::bad_alloc &)
 	{

@@ -150,6 +150,18 @@ _CP_PTR(sheet_content) sheet_content::create()
     return boost::make_shared<sheet_content>();
 }
 
+void sheet_content::insert_utf8(std::string && text)
+{
+	text.insert(0, str_utf8());
+	utf8_ = std::move(text);
+	std::wstringstream().swap(content_);
+}
+
+std::string sheet_content::str_utf8()
+{
+	return utf8_ + NSFile::CUtf8Converter::GetUtf8StringFromUnicode(content_.str());
+}
+
 void sheet_content::add_rel(relationship const & r)
 {
     rels_->get_rels().add(r);
@@ -233,7 +245,7 @@ void sheets_files::write_(std::vector<sheet_content_ptr> & sheets_, int & id,
         
 		//item->get_rel_file()->write(path.string<std::wstring>());
 
-		package::simple_element sheetFile(fileName, sheets_[i]->str());
+		package::simple_element sheetFile(fileName, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + sheets_[i]->str_utf8());
 		sheets_[i].reset(); // its text is in sheetFile now, do not hold a second copy
 		sheetFile.write(path);
 	}

@@ -60,6 +60,7 @@
 #include "../Format/Logic/Biff_unions/OBJ.h"
 #include "../Format/Logic/Biff_unions/IMDATAOBJECT.h"
 #include "../Format/Logic/Biff_unions/TEXTOBJECT.h"
+#include "../Format/Logic/Biff_unions/CELLTABLE.h"
 #include "../Format/Logic/Biff_unions/CHART.h"
 #include "../Format/Logic/Biff_unions/BACKGROUND.h"
 #include "../Format/Logic/Biff_unions/PIVOTVIEW.h"
@@ -571,7 +572,7 @@ void XlsConverter::convert_common (XLS::CommonSubstream* sheet)
 	}
 	if (sheet->m_CELLTABLE)
 	{
-		sheet->m_CELLTABLE->serialize(xlsx_context->current_sheet().sheetData());
+		xlsx_context->current_sheet().set_cells(dynamic_cast<XLS::CELLTABLE*>(sheet->m_CELLTABLE.get())->takeXml());
 	}
 	if (sheet->m_SORTANDFILTER)
 	{

@@ -824,6 +824,10 @@ w15:paraIdParent=\"" + pComment->sParaIdParent + L"\" w15:done=\"" + sDone + L"\
 		if (false == pComment->UserName.empty() && false == pComment->UserId.empty())
 			m_mapAuthors[pComment->UserName] = pComment;
 	}
+	bool CComments::empty() const
+	{
+		return m_mapComments.empty();
+	}
 	CComment* CComments::get(_INT32 nInd)
 	{
 		CComment* pRes = NULL;

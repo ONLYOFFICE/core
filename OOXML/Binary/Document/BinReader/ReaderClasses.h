@@ -326,6 +326,7 @@ public:
 
 	void add(CComment* pComment);
 	void addAuthor(CComment* pComment);
+	bool empty() const;
 
 	CComment* get(_INT32 nInd);
 	_INT32 getNextId(_INT32 nCount = 1);

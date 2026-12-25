@@ -237,7 +237,7 @@ public:
 	Writers::FileWriter&	m_oFileWriter;
 
 	Binary_CommentsTableReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter);
-	int Read();
+	int Read(const std::wstring& sFilename);
 	int ReadComments(BYTE type, long length, void* poResult);
 	int ReadCommentContent(BYTE type, long length, void* poResult);
 	int ReadCommentContentExt(BYTE type, long length, void* poResult);

@@ -3797,7 +3797,7 @@ Binary_CommentsTableReader::Binary_CommentsTableReader(NSBinPptxRW::CBinaryFileR
 	if (!m_oFileWriter.m_pComments)
 		m_oFileWriter.m_pComments = &m_oComments;
 }
-int Binary_CommentsTableReader::Read()
+int Binary_CommentsTableReader::Read(const std::wstring& sFilename)
 {
 	m_oFileWriter.m_pDrawingConverter->SetDstContentRels();
     
@@ -3809,12 +3809,19 @@ int Binary_CommentsTableReader::Read()
 	int res = c_oSerConstants::ReadOk;
 	READ_TABLE_DEF(res, this->ReadComments, &oBinary_DocumentTableReader);
 
+	if (m_oComments.empty())
+	{
+		// the file with comments will not be written, so its relationships are not needed too
+		m_oFileWriter.m_pDrawingConverter->RemoveDstContentRels();
+		return res;
+	}
+
 	OOX::CPath fileRelsPath = m_oFileWriter.get_document_writer().m_sDir
 		+ FILE_SEPARATOR_STR + L"word" 
 		+ (m_oFileWriter.m_bGlossaryMode ? (FILE_SEPARATOR_STR + std::wstring(L"glossary")) : L"")
 		+ FILE_SEPARATOR_STR + L"_rels"
 		+ FILE_SEPARATOR_STR 
-		+ m_oFileWriter.get_comments_writer().getFilename()
+		+ sFilename
 		+ L".rels";
 
 	m_oFileWriter.m_pDrawingConverter->SaveDstContentRels(fileRelsPath.GetPath());
@@ -10482,7 +10489,7 @@ int BinaryFileReader::ReadMainTable()
 	{		
 		int nOldPos = m_oBufferedStream.GetPos();
 		m_oBufferedStream.Seek(nCommentsOffset);
-		res = oBinary_CommentsTableReader.Read();
+		res = oBinary_CommentsTableReader.Read(OOX::FileTypes::Comments.DefaultFileName().GetPath());
 		if (c_oSerConstants::ReadOk != res)
 			return res;
 	}
@@ -10491,7 +10498,7 @@ int BinaryFileReader::ReadMainTable()
 	{
 		int nOldPos = m_oBufferedStream.GetPos();
 		m_oBufferedStream.Seek(nDocumentCommentsOffset);
-		res = oBinary_DocumentCommentsTableReader.Read();
+		res = oBinary_DocumentCommentsTableReader.Read(OOX::FileTypes::DocumentComments.DefaultFileName().GetPath());
 		if (c_oSerConstants::ReadOk != res)
 			return res;
 	}

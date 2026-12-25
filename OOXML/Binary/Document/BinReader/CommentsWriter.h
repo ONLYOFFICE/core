@@ -71,7 +71,6 @@ namespace Writers
 		CommentsWriter(std::wstring sDir);
 
 		void setElements(std::wstring& sComment, std::wstring& sCommentExt, std::wstring& sContentExtensible, std::wstring& sCommentsIds, std::wstring& sPeople, std::wstring& sDocumentComment, std::wstring& sDocumentCommentExt, std::wstring& sDocumentContentExtensible, std::wstring& sDocumentCommentsIds, std::wstring& sDocumentPeople,std::wstring&  sContentUserData);
-		std::wstring getFilename();
 
 		void Write(bool bGlossary = false);
 	};

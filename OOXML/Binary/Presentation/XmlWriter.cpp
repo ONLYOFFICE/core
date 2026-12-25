@@ -338,6 +338,11 @@ void CXmlWriter::WriteNodeValue(const std::wstring& strNodeName, const bool& val
 
 	WriteNodeEnd(strNodeName);
 }
+void CXmlWriter::WriteNodeValueTrueFalse(const std::wstring& strNodeName, const nullable_bool& val)
+{
+	if (val.IsInit())
+		WriteNodeValue(strNodeName, std::wstring(*val ? L"true" : L"false"));
+}
 void CXmlWriter::WriteNodeValue(const std::wstring& strNodeName, const double& val)
 {
 	WriteNodeBegin(strNodeName);

@@ -54,10 +54,6 @@ namespace Writers
 		m_sDocumentPeople		= sDocumentPeople;
 		m_sContentUserData		= sContentUserData;
 	}
-	std::wstring CommentsWriter::getFilename()
-	{
-		return OOX::FileTypes::Comments.DefaultFileName().GetPath();
-	}
 	void CommentsWriter::Write(bool bGlossary)
 	{
 		std::wstring sDir = m_sDir + FILE_SEPARATOR_STR + L"word" + (bGlossary ? (FILE_SEPARATOR_STR + std::wstring(L"glossary")) : L"" ) + FILE_SEPARATOR_STR;

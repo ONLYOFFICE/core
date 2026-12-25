@@ -361,7 +361,7 @@ namespace OOX
 		pWriter->WriteNodeValue(L"Notes", m_nNotes);
 		pWriter->WriteNodeValue(L"HiddenSlides", m_nHiddenSlides);
 		pWriter->WriteNodeValue(L"MMClips", m_nMMClips);
-		pWriter->WriteNodeValue(L"ScaleCrop", m_bScaleCrop);
+		pWriter->WriteNodeValueTrueFalse(L"ScaleCrop", m_bScaleCrop);
 
 		pWriter->StartNode(L"HeadingPairs");
 		pWriter->EndAttributes();
@@ -393,10 +393,10 @@ namespace OOX
 
 		pWriter->WriteNodeValue2(L"Manager", m_sManager);
 		pWriter->WriteNodeValue2(L"Company", m_sCompany);
-		pWriter->WriteNodeValue(L"LinksUpToDate", m_bLinksUpToDate);
-		pWriter->WriteNodeValue(L"SharedDoc", m_bSharedDoc);
+		pWriter->WriteNodeValueTrueFalse(L"LinksUpToDate", m_bLinksUpToDate);
+		pWriter->WriteNodeValueTrueFalse(L"SharedDoc", m_bSharedDoc);
 		pWriter->WriteNodeValue2(L"HyperlinkBase", m_sHyperlinkBase);
-		pWriter->WriteNodeValue(L"HyperlinksChanged", m_bHyperlinksChanged);
+		pWriter->WriteNodeValueTrueFalse(L"HyperlinksChanged", m_bHyperlinksChanged);
 		pWriter->WriteNodeValue2(L"AppVersion", m_sAppVersion);
 
 		pWriter->EndNode(L"Properties");

@@ -151,6 +151,7 @@ namespace NSBinPptxRW
 		void WriteNodeValue(const std::wstring& strNodeName, const std::wstring& val);
 		void WriteNodeValue2(const std::wstring& strNodeName, const std::wstring& val);
 		void WriteNodeValue(const std::wstring& strNodeName, const bool& val);
+		void WriteNodeValueTrueFalse(const std::wstring& strNodeName, const nullable_bool& val);
 		void WriteNodeValue(const std::wstring& strNodeName, const double& val);
 		void WriteNodeValue(const std::wstring& strNodeName, const LONG& val);
 		void WriteNodeValue(const std::wstring& strNodeName, const int& val);

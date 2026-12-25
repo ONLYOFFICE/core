@@ -263,7 +263,7 @@ namespace PPTX
 		pWriter->WriteNodeValue(_T("Notes"), Notes);
 		pWriter->WriteNodeValue(_T("HiddenSlides"), HiddenSlides);
 		pWriter->WriteNodeValue(_T("MMClips"), MMClips);
-		pWriter->WriteNodeValue(_T("ScaleCrop"), ScaleCrop);
+		pWriter->WriteNodeValueTrueFalse(_T("ScaleCrop"), ScaleCrop);
 
 		pWriter->StartNode(_T("HeadingPairs"));
 		pWriter->EndAttributes();
@@ -295,10 +295,10 @@ namespace PPTX
 
 		pWriter->WriteNodeValue2(_T("Manager"), Manager);
 		pWriter->WriteNodeValue2(_T("Company"), Company);
-		pWriter->WriteNodeValue(_T("LinksUpToDate"), LinksUpToDate);
-		pWriter->WriteNodeValue(_T("SharedDoc"), SharedDoc);
+		pWriter->WriteNodeValueTrueFalse(_T("LinksUpToDate"), LinksUpToDate);
+		pWriter->WriteNodeValueTrueFalse(_T("SharedDoc"), SharedDoc);
 		pWriter->WriteNodeValue2(_T("HyperlinkBase"), HyperlinkBase);
-		pWriter->WriteNodeValue(_T("HyperlinksChanged"), HyperlinksChanged);
+		pWriter->WriteNodeValueTrueFalse(_T("HyperlinksChanged"), HyperlinksChanged);
 		pWriter->WriteNodeValue2(_T("AppVersion"), AppVersion);
 
 		pWriter->EndNode(_T("Properties"));
